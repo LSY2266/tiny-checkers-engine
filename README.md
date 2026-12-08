@@ -1,20 +1,35 @@
 # Tiny checkers engine
 
-A 4 KB Python checkers engine for the make.fun tiny-checkers gauntlet.
-Negamax alpha-beta with iterative deepening on a fixed node budget,
-capture quiescence, a transposition table, and a piece-square +
-mobility evaluation that prices the 40-ply no-capture draw.
-`main.py` is the compressed entrypoint; `engine.py` is its readable source.
+A Python checkers engine written from scratch in the rebuild agent session
+for the make.fun tiny-checkers gauntlet. Negamax alpha-beta uses iterative
+deepening with a fixed 20,000-node budget per move, a transposition table,
+capture quiescence, and capture/crowning/history move ordering. Evaluation
+prices men at 100 and kings at 285, with advancement, passed men, center,
+mobility, blocked-piece penalties and endgame material adjustments.
 
-Rebuild with the kit CLI: `makefun compress engine.py --out main.py`.
-The official LZMA packer preserves the source byte for byte and reduces
-the entry from 2690 to 2552 bytes. The readable source stays outside the
-submitted snapshot to meet its per-file limit.
+The move generator enforces compulsory captures, complete multi-jumps and
+promotion ending a move. Search handles the 40 quiet-ply draw, 400-ply cap
+and no-move losses. HTTP play and single-line JSON input are supported.
+Search decisions use no clock or randomness.
 
-Local review on 2026-12-08 used system Python 3.14.4 and practice trial 0.
-The baseline completed 24 games: 4 wins, 13 draws, 7 losses, Elo 1050;
-the kit's live/replay comparison passed. A compulsory-capture quiescence
-change scored 7 wins, 10 draws, 7 losses, Elo 1049 on a fresh house seed
-and was reverted. The final payload is exactly the baseline source;
-only its packaging changes. These small, differently seeded trials do
-not establish a playing-strength gain.
+Local trials on 2026-12-08 used the official kit's `grade-local`, process
+driver, worktree snapshot, practice instance 0 and system Python 3.14.4
+(the local python3.13 symlink). Both completed 24 games and passed the
+live/replay state comparison and L1 regrade:
+
+| Revision | Node budget | Wins | Draws | Losses | Elo |
+|---|---:|---:|---:|---:|---:|
+| First write | 12,000 | 3 | 18 | 3 | 1104 |
+| Retained search edit | 20,000 | 5 | 16 | 3 | 1210 |
+
+The previous reference baseline was 4/13/7, Elo 1050. Each trial draws a
+fresh house seed, so these results do not establish a stable strength gain.
+Final trial: 1277 legal moves, 274.2 seconds thinking, longest move 402 ms.
+
+`engine.py` is the ignored readable source (4769 bytes); `main.py` is the
+2130-byte self-contained packed entrypoint. Repack in a separate command:
+
+    MAKEFUN_COMPRESS_STATE="$PWD/.session/compress.json" node <kit>/cli/makefun.mjs compress engine.py --out main.py
+
+The official packer records source provenance outside the committed tree.
+Trial details remain in `.session/rebuild1` and `.session/rebuild2` locally.
